@@ -1,0 +1,15 @@
+set nocompatible
+syntax on
+set number
+
+
+set tabstop=4
+set softtabstop=4
+set shiftwidth=4
+set expandtab
+set autoindent
+filetyp plugin indent on
+
+set backspace=indent,eol,start
+set incsearch
+set hlsearch

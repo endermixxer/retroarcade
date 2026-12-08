@@ -1,0 +1,227 @@
+# menu driven retro arcade & high score tracker
+# make a saved profile, wager arcade tickets on mini-games, view stats, and save progress to a plain text file
+
+
+#file specs line
+"""
+store player data in a text file names arcade_save.txt using a simple key|value line-by-line format
+Example:
+    PlayerName|Jordan
+    Tickets|145
+    GamesPlayed|6
+    GamesWon|4
+
+"""
+
+# Startup & Profile Loading
+
+
+"""
+When program starts, welcome menu, 
+1. New Player Card, Prompts for PlayerName and initializes Tickets = 50(welcome bonus), GamesPlayed = 0 and GamesWon = 0
+2. Load Player Card: Reads arcadeJ_save.txt and restores the player's name, ticket balnace, games played, and games won
+3. Exit
+
+
+Load Player Card is selected when arcade_save.txt does not exist yet, catch FileNotFoundError, display message "no saved player card was found"(or something similar) and return to welcome menu without crashing
+
+
+
+"""
+
+#Main Arcade Menu Loop
+
+"""
+Upon login display status banner of player specs, and show 4-option menu:
+    Play Guess the Number(Cost: 10 Tickets | Win: 40 Tickets)
+    Play Rock-Paper-Scissors(Cost:10 Tickets | Win: 30 Tickets)
+    View Player Card & Stats
+    Save & Exit Arcade
+"""
+
+# Required Features
+
+"""
+1;. Mini-Game 1, num guess
+2. Mini-Game 2, Roshambo
+3. View Player Card & Stats
+4. Save & Exit Arcade
+"""
+
+
+#Technical & Code Quality Reqs
+
+"""
+Data Structures: Store player stats in a single dictionary
+Functions Organize your code into focused functions(not classes dumbass)
+Input Validation Reject blank names or names containing '|' Catch non-numeric inputs and out of range coices with try/except without crashing
+No Global Variables: Pass the player dictionary into functions as a parmater rathar than using mutable global variables. 
+Comments & Docstrings: Include a student header block at the top of the file and debrief docstrings on every function
+"""
+
+# Sample Program Output
+
+"""
+=== NEON PIXEL ARCADE ===
+Player: Jordan | Tickets: 50 | Games Played: 0
+
+1. Play Guess the Number (Cost: 10 | Win 40)
+2. Play Rock-Paper-Scissors (Cost: 10 | Win 30)
+3. View Player Card & Stats
+4. Save & Exit Arcade
+Select an option 1-4: 2
+Tickets Deducted (-10). Choose Rock Paper, or Scissors: rock
+Computer chose Scissors! You win +30 tickets! (Balance: 70)
+"""
+import curses
+"""
+Import curses is a library giving you some useful methods
+stdscr(standard screen) is the main window object representing an entire visible temrinal screen  is a way to run a terminal, you need to install it on windows however
+luckily this was coded on linux so I don't need to install it.
+Screen output. use stdscr.addstr(y, x, "text") to write strings at specific coordinates
+stdscr.clear() to wipe the screen buffer
+Updating display call stdscr.refresh()
+take ekyboard input using stdscr.getch() to  pauseand wait for a key's integer codes, or stdscr.getkey() to recieve the  key name as a striing
+stdscr.getmaxyx() to return a height, width tuple representing the current number of rows and coluj
+
+"""
+START_ITEMS = ["New Player Card", "Load Player Card"]
+GAME = ["Rock Paper Scissors", "Guessing Game", "Back"]
+MENU_ITEMS = ["Games", "Save and Exit"]
+PLAYER_MENU = ["New Player", "Old Player"]
+
+SAVE_KEYS {
+    "Player_Naem": "name",
+    "Tickets": "tickets",
+    "GamesPlayed": "played",
+    "GamesWon": "won",
+}
+
+def draw_start_screen(stdscr, selected, game_select, main_menu, player_select):
+    """Draw entire menu once, Caleld again every time something changes"""
+    stdscr.erase() # clears screen buffer (cheaper and flicker-free vs. clear())
+    height, width = stdscr.getmaxyx() # terminal size, allows for centering
+    
+    title = "Multi Functional Arcade"
+    stdscr.addstr(1, max(0, (width - len(title)) // 2), title, curses.A_BOLD)
+    """
+    curses.A_BOLD renders characters in an extra-bright or bold styling when terminal supports it
+   len takes the number of letters in the string for title, and turns it into an integer, 1 is the y coordinate, max takes the largest item in an iterable, basically the whole string within after max centers where the tile will go, then inserts the title, and then maxes the letters bold will come back with curses.A_REVERSE for bright neon colors using curses.init_pair() // have to do some more research on curses before)
+
+   """
+    sub_player = f"Player: {player_select}"
+    sub_game = f"Game: {game_select}" # sub menu for games
+    stdscr.addstr(2, max(0, (width - len(sub_player)) // 2), sub_player, curses.A_DIM) # sets where the sub menu should be set with a dimmer font
+    #does the same thing but with a sub menu for game select
+    for i, item in enumerate(PLAYER_MENU): # starts a for loop using i, item in enumerate
+        #enumerate adds a counter to an iterable lets you loop over collections like lists, tuples, or strings
+        text = f"  {item}  " #makes a text for item
+        x = max(0, (width - len(text)) // 2 ) # sets x to max(0,  (width - len(text__ // 2)
+        y = 4 + i * 2 # 2 rows per item so it's not cramped
+
+        if i == selected: #checks if i is selected
+            # A_REVERSE swaps foreground/background for a highlight
+            stdscr.addstr(y, x, f"> {item} <", curses.A_REVERSE) # highlights selected item
+        else: stdscr.addstr(y, x, text) # adds string for x and y, and then sets text for the item chosen
+
+    hint = "Up/Down: move   Enter: select  Q: quit" # adds a hint at the bottom to show how to move selection
+    if height > 12: # checks if heihgt is less than 12
+        stdscr.addstr(height - 2, max(0, (width - len(hint)) // 2), hint, curses.A_DIM) # if height is less than 12, sets where hint should go // sets it at the bottom
+    stdscr.refresh() #push buffer to screen
+
+
+def show_message(stdscr, lines): #defines show message
+    stdscr.erase() # erases screen
+    for i, line in enumerate(lines): # for loop for lines in enumerate
+        stdscr.addstr(2 + i, 4, line) # addstr at a point of 2+i for y, 4 for x, and the txt is line
+    stdscr.addstr(4 + len(lines), 4, "Press any key to go back...", curses.A_DIM) # adds a string at a point with text for going back
+    stdscr.refresh() # refresh draws only modified portions
+    stdscr.getch() # waits for keypress
+def is_valid_name(name):
+    return bool(name.strip()) and "|" not in name
+def prompt_name(stdscr):
+    message = ""
+    while True:
+        stdscr.erase()
+        stdscr.addstr(2, 4, "Enter Player Name: ")
+        if message:
+            stdscr.addstr(4, 4, message, curses.A_DIM)
+        curses.echo()
+        cuses.curs_set(1)
+        name = stdscr.getsrt(2, 23, 20).decode().strip()
+        curses.noecho()
+        curses.curs_set(0)
+        if is_valid_name(name):
+            return name
+        message = "Name can't be blank or contain '|'. Press Enter to retry"
+def new_player(name):
+    return {"name": name, "tickets": 50, "played": 0, "won": 0}
+def save_player(player_select):
+    with open(SAVE_FILE, "w") as save_file:
+        for file_key, dict_key in SAVE_KEYS.items():
+            save_file.write(f"{file.key}|{player[dict_key]}\n"
+def load_player():
+    player = {}
+    try:
+        with open(SAVE_FILE as save_file:
+            for line in save_file:
+                file_key, _, value = line.strip().partition("|")
+                if file_key in SAVE_KEYS:
+                    dict_key = SAVE_KEYS[file_key]
+                    player[dict_key] = value if dict_key == "name" else int(value)
+    except FileNotFoundError:
+        return None
+    except ValueError:
+        return None
+    if len(player) != len(SAVE_KEYS):
+        return None
+    return player_select
+
+def choose_game(stdscr, current): #game select 
+    selected = GAME.index(current) # takes the index of GAME and then shows what is selected
+    while True: # while loop
+        stdscr.erase() #erase clears the main window
+        stdscr.addstr(2, 4, "Pick a game:", curses.A_BOLD) # addstr saying pick a game in the sub menu, text font style is bold, I wwant to change it but idk what the best option, will come back later
+        for i, game_choice in enumerate(GAME): # for loop for game_choice using GAME and enumerate
+            attr = curses.A_REVERSE if i == selected else curses.A_NORMAL # sets variable called attr which is A_REVERSE(attribute constant swaps text color and background color) depending on what is selected, if not everything else is normal
+            stdscr.addstr(4 + i, 6, f" {game_choice} ", attr) # addstring for game_choice
+        stdscr.refresh() #refresh
+
+        key = stdscr.getch() # sets variable for key, checks if a key is pressed
+        if key in (curses.KEY_UP, ord("w")): # checks if key is KEY_UP
+            selected = selected - 1 % len(GAME) # if so goes up in the sub list
+        elif key in (curses.KEY_DOWN, ord("s")): # chekcs if key down is pressed
+            selected = (selected + 1) % len(GAME) # if it is selected goes dowwn
+        elif key in (curses.KEY_ENTER, 10, 13): # checks if enter is pressed, 10, 13 are ascii integer code for line feel \n and carriage return \r it's what is sent when you press return on most terminals
+            return GAME[selected] # selects game
+
+def run(stdscr):
+    """main loop curse.wrapper() hands us stdscr and cleans on exit"""
+    curses.curs_set(0) # hide blinking cursor
+    selected = 0 # sets selected to 0
+    game_select = "Rock Paper Scissors" # sets game select to automatically be at Rock Paper Scissors
+    
+    while True: # wwhile loop
+        draw_start_screen(stdscr, selected, game_select, player_select)
+        """calls draw_start_screen(this is currently wrong and wwill need to be changed) the reason for this is I need the menu to go to the same place once it asks for new player data or use old player data"""
+        key = stdscr.getch() # blocks until a key is pressed
+
+        if key in (curses.KEY_UP, ord("w")):
+            selected = (selected - 1) % len(MENU_ITEMS) # % wraps top -> bottom
+        elif key in (curses.KEY_DOWN, ord("s")):
+            selected = (selected + 1) % len(MENU_ITEMS) # % wraps bottom -> top
+        elif key in (curses.KEY_ENTER, 10, 13): # Enter shows up as 10 or 13
+            choice = MENU_ITEMS[selected]
+            
+            if choice == "Games":
+                game = choose_game(stdscr, game_select)
+            elif choice == "Save and Exit":
+                break
+        elif key in (ord("q"), ord("Q")):
+            break
+        #curses.KEY_RESIZE fires when windo is resized; the loop
+        # redraws, so the menu recenters itself automatically
+
+if __name__ == "__main__":
+    curses.wrapper(run)
+    print("Thanks for playing!")
