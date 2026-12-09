@@ -199,71 +199,65 @@ def roshambo(stdscr, player):
         result,
         f"Tickets: {player['tickets']}"
     ])
+DIFFICULTY = ["Easy | 1-50", "Medium | 1-100", "Hard | 1-200"]
+RANGES = {"Easy | 1-50": (1, 50), "Medium | 1-100": (1, 100), "Hard | 1-200": (1, 200)}
+
+def choose_difficulty(stdscr):
+    """Let the user pick a difficulty and return its (low, high) range"""
+    selected = 0
+    while True:
+        stdscr.erase()
+        stdscr.addstr(2, 4, "Pick a difficulty:", curses.A_BOLD)
+        for i, level in enumerate(DIFFICULTY):
+            attr = curses.A_REVERSE if i == selected else curses.A_NORMAL
+            stdscr.addstr(4 + i, 6, f" {level} ", attr)
+        stdscr.refresh()
+
+        key = stdscr.getch()
+        if key in (curses.KEY_UP, ord("w")):
+            selected = (selected - 1) % len(DIFFICULTY)
+        elif key in (curses.KEY_DOWN, ord("s")):
+            selected = (selected + 1) % len(DIFFICULTY)
+        elif key in (curses.KEY_ENTER, 10, 13):
+            return RANGES[DIFFICULTY[selected]]
+
+
 def guess(stdscr, player):
-    stdscr.addstr(2, 4, "Welcome to 'Guess The Number!!!")
-    
-    DIFFICULTY = ["Easy | 1-50", "Medium | 1-100", "Hard | 1-150", "Custom"]
-    selected = DIFFICULTY.index(current)
-    
-    
-    def choose_difficutly(stdscr, current):
-        while True:
-            stdscr.erase()
-            stdscr.addstr(4, 4, "Pick a difficult:", curses.A_BOLD)
-            int_one = 0
-            int_two = 0
-        
+    """Play Guess the Number: pick a range, then guess until correct"""
+    low, high = choose_difficulty(stdscr)
+    secret = random.randint(low, high)
+    player["played"] += 1
+    message = ""
 
+    while True:
+        stdscr.erase()
+        prompt = f"Enter a number between {low} and {high}: "
+        stdscr.addstr(2, 4, prompt)
+        if message:
+            stdscr.addstr(4, 4, message)
+        stdscr.refresh()
 
-            for i, level in enumerate(DIFFICULTIES):
-                attr = curses.A_REVERSE if i == selected else curses.A_NORMAL
-                stdscr.addstr(4 + i, 6, f" {level} ", attr)
-                stdscr.refresh()
+        curses.echo()
+        curses.curs_set(1)
+        raw = stdscr.getstr(2, 4 + len(prompt), 10).decode().strip()
+        curses.noecho()
+        curses.curs_set(0)
 
-                key = stdscr.getch()
-                if key in (curses.KEY_UP, ord("w")):
-                    selected = (selected - 1) % len(DIFFICULTY)
-                elif key in (curses.KEY_DOWN, ord("s")):
-                    selected = (selected + 1) % len(DIFFICULTY)
-                elif key in (curses.KEY_ENTER, 10, 13):
-               
+        try:
+            number = int(raw)
+        except ValueError:
+            message = "Numbers only, please."
+            continue
+        if not low <= number <= high:
+            message = f"Out of range ({low}-{high})."
+            continue
 
-
-                    return DIFFICULTY[selected]
-        if choice == "Easy | 1-50":
-            int_one = 1
-            int_two = 50
-        elif choice == "Medium | 1-100":
-            int_one = 1
-            int_two = 100
-        elif choice == "Hard | 1-200":
-            int_one = 1
-            int_two = 200
-        user_number = 0
-        set_number = random.randint(int_one, int_two)
-        while set_number != user_input:
-            stdscr.erase()
-            stdscr.addstr(2, 4, f"Please Enter a number betweeen {int_one} and {int_two}: ")
-            stdscr.refresh
-
-            curses.echo()
-            curses.curs_set(1)
-            user_number = stdscr.getstr(2, 26, 20).decode().strip()
-        
-            if user_number == set_number:
-                result = "You Got It!!!"
-                player["won"] += 1
-                player["tickets"] += 40
-            elif player_number < set_number:
-                result = "Too Low, Try Again"
-            else:
-                result = "Too High, Try Again"
-            show_message(stdscr, [
-                result,
-                f"Tickets: {player['tickets']}"
-            ])
-
-
+        if number == secret:
+            player["won"] += 1
+            player["tickets"] += 40
+            show_message(stdscr, ["You got it!!!", f"Tickets: {player['tickets']}"])
+            return
+        message = "Too low, try again." if number < secret else "Too high, try again."
 def choose_game(stdscr, current, player): #game select
     """Let the user pick a game from the GAME list and return the choice"""
     selected = GAME.index(current) # takes the index of GAME and then shows what is selected
