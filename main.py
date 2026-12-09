@@ -152,7 +152,7 @@ def choose_player(stdscr, current):
             return PLAYER_MENU[selected]
 def get_player_id(stdscr):
     stdscr.erase()
-    stdscr.addstr(2, 4, "Enter Your Player Name:  ")
+    stdscr.addstr(2, 4, "Enter Your Player Name:")
     stdscr.refresh
 
     curses.echo()
@@ -200,7 +200,9 @@ def roshambo(stdscr, player):
         f"Tickets: {player['tickets']}"
     ])
 DIFFICULTY = ["Easy | 1-50", "Medium | 1-100", "Hard | 1-200"]
-RANGES = {"Easy | 1-50": (1, 50), "Medium | 1-100": (1, 100), "Hard | 1-200": (1, 200)}
+RANGES = {"Easy | 1-50": (1, 50, 8),
+          "Medium | 1-100": (1, 100, 9),
+          "Hard | 1-200": (1, 200, 10)}
 
 def choose_difficulty(stdscr):
     """Let the user pick a difficulty and return its (low, high) range"""
@@ -224,14 +226,14 @@ def choose_difficulty(stdscr):
 
 def guess(stdscr, player):
     """Play Guess the Number: pick a range, then guess until correct"""
-    low, high = choose_difficulty(stdscr)
+    low, high, guesses_left = choose_difficulty(stdscr)
     secret = random.randint(low, high)
     player["played"] += 1
     message = ""
 
-    while True:
+    while guesses_left > 0:
         stdscr.erase()
-        prompt = f"Enter a number between {low} and {high}: "
+        prompt = f"Enter a number between {low} and {high} ({guesses_left} guesses left): "
         stdscr.addstr(2, 4, prompt)
         if message:
             stdscr.addstr(4, 4, message)
@@ -252,12 +254,18 @@ def guess(stdscr, player):
             message = f"Out of range ({low}-{high})."
             continue
 
+
+        guesses_left -= 1
+        
+
         if number == secret:
             player["won"] += 1
             player["tickets"] += 40
             show_message(stdscr, ["You got it!!!", f"Tickets: {player['tickets']}"])
             return
         message = "Too low, try again." if number < secret else "Too high, try again."
+    show_message(stdscr, [f"Out of guesses! The nuber was {secret}.",
+	    f"Tickets: {player['tickets']}"])
 def choose_game(stdscr, current, player): #game select
     """Let the user pick a game from the GAME list and return the choice"""
     selected = GAME.index(current) # takes the index of GAME and then shows what is selected
@@ -280,7 +288,7 @@ def choose_game(stdscr, current, player): #game select
             if choice == "Rock Paper Scissors":
                 player["tickets"] = int(player["tickets"]) - 10
                 return choice
-            elif choice == "Guessing The Number":
+            elif choice == "Guess The Number":
                 player["tickets"] = int(player["tickets"]) - 10
                 return choice
 def default_player_card(stdscr):
@@ -382,7 +390,20 @@ def start_run(stdscr): #this is the starting load screen, to ask if you have a p
 
            show_message(stdscr, ["No matching player ID was found."])
            
+def player_output(stdscr, player): 
+    if player["played"] > 0:
+        win_rate = f"{player['won'] / player['played'] * 100:.0f}%" #:.0f}% formats it as a float, 0 means 0 digits after decimal to round as whole num, % outputs as %
+    else:
+        wwin_rate = "N/A"
 
+
+    show_message(stdscr, [
+        "=== PLAYER CARD ===",
+        f"Your Name is {player['name']}",
+        f"You have Played {player['played']}",
+        f"You have Won {player['won']}",
+        f"You have {player['tickets']} Tickets"
+        ])
 def run(stdscr, player, players):
     """main loop curse.wrapper() hands us stdscr and cleans on exit"""
     curses.curs_set(0) # hide blinking cursor
@@ -404,10 +425,12 @@ def run(stdscr, player, players):
                 game_select = choose_game(stdscr, game_select, player) # accesses submenu
                 if game_select == "Rock Paper Scissors":
                     roshambo(stdscr, player)
-                elif game_select == "Guess the Number":
+                elif game_select == "Guess The Number":
                     guess(stdscr, player)
             elif choice == "Save and Exit": #save and quit quits the menu
                 break
+            elif choice == "View Player Card & Stats":
+                player_output(stdscr, player)
         elif key in (ord("q"), ord("Q")): #checks if q is pressed
             break #breaks out
         #curses.KEY_RESIZE fires when windo is resized; the loop
