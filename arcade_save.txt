@@ -1,4 +1,0 @@
-[EnderMixxer]
-Tickets|30
-GamesPlayed|0
-GamesWon|1
