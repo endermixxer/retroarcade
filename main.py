@@ -88,7 +88,7 @@ stdscr.getmaxyx() to return a height, width tuple representing the current numbe
 """
 SAVE_FILE = "arcade_save.txt"
 start_items = ["New Player Card", "Load Player Card"]
-GAME = ["Rock Paper Scissors", "Guessing The Number", "Back"]
+GAME = ["Rock Paper Scissors", "Guess The Number", "Back"]
 MENU_ITEMS = ["Games", "View Player Card & Stats", "Save and Exit"]
 PLAYER_MENU = ["New Player", "Existing Player"]
 ROSHAMBO = ["Rock", "Paper", "Scissors"]
@@ -199,8 +199,71 @@ def roshambo(stdscr, player):
         result,
         f"Tickets: {player['tickets']}"
     ])
-def guess(stdscr):
-    pass
+def guess(stdscr, player):
+    stdscr.addstr(2, 4, "Welcome to 'Guess The Number!!!")
+    
+    DIFFICULTY = ["Easy | 1-50", "Medium | 1-100", "Hard | 1-150", "Custom"]
+    selected = DIFFICULTY.index(current)
+    
+    
+    def choose_difficutly(stdscr, current):
+        while True:
+            stdscr.erase()
+            stdscr.addstr(4, 4, "Pick a difficult:", curses.A_BOLD)
+            int_one = 0
+            int_two = 0
+        
+
+
+            for i, level in enumerate(DIFFICULTIES):
+                attr = curses.A_REVERSE if i == selected else curses.A_NORMAL
+                stdscr.addstr(4 + i, 6, f" {level} ", attr)
+                stdscr.refresh()
+
+                key = stdscr.getch()
+                if key in (curses.KEY_UP, ord("w")):
+                    selected = (selected - 1) % len(DIFFICULTY)
+                elif key in (curses.KEY_DOWN, ord("s")):
+                    selected = (selected + 1) % len(DIFFICULTY)
+                elif key in (curses.KEY_ENTER, 10, 13):
+               
+
+
+                    return DIFFICULTY[selected]
+        if choice == "Easy | 1-50":
+            int_one = 1
+            int_two = 50
+        elif choice == "Medium | 1-100":
+            int_one = 1
+            int_two = 100
+        elif choice == "Hard | 1-200":
+            int_one = 1
+            int_two = 200
+        user_number = 0
+        set_number = random.randint(int_one, int_two)
+        while set_number != user_input:
+            stdscr.erase()
+            stdscr.addstr(2, 4, f"Please Enter a number betweeen {int_one} and {int_two}: ")
+            stdscr.refresh
+
+            curses.echo()
+            curses.curs_set(1)
+            user_number = stdscr.getstr(2, 26, 20).decode().strip()
+        
+            if user_number == set_number:
+                result = "You Got It!!!"
+                player["won"] += 1
+                player["tickets"] += 40
+            elif player_number < set_number:
+                result = "Too Low, Try Again"
+            else:
+                result = "Too High, Try Again"
+            show_message(stdscr, [
+                result,
+                f"Tickets: {player['tickets']}"
+            ])
+
+
 def choose_game(stdscr, current, player): #game select
     """Let the user pick a game from the GAME list and return the choice"""
     selected = GAME.index(current) # takes the index of GAME and then shows what is selected
@@ -311,7 +374,7 @@ def start_run(stdscr): #this is the starting load screen, to ask if you have a p
 
         if choice == "New Player": #if choice is new player
             player = default_player_card(stdscr) #runs default_player_card()
-            player_id = players[player_id]#runs save_players(player)
+            player_id = player["name"]#runs save_players(player)
             if player_id in players:
                 show_message(stdscr, ["That Player Id Already Exists."])
                 continue

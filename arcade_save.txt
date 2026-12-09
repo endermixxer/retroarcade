@@ -1,8 +1,4 @@
 [EnderMixxer]
-Tickets|60
-GamesPlayed|0
-GamesWon|1
-[EnderMixxertest]
-Tickets|70
+Tickets|30
 GamesPlayed|0
 GamesWon|1
